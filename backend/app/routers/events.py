@@ -154,3 +154,28 @@ def update_event(
     db.refresh(event)
 
     return event_to_dict(event)
+
+
+# Delete an existing event (Admin only)
+@router.delete("/{event_id}")
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+    db.delete(event)
+    db.commit()
+
+    return {
+        "message": "Event deleted successfully"
+    }

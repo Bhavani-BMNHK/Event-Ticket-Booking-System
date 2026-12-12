@@ -229,3 +229,50 @@ def test_normal_user_cannot_update_event(client, users):
     )
 
     assert response.status_code == 403
+
+
+def test_admin_can_delete_event(client, users):
+    event = {
+        "title": "Python Conference",
+        "description": "Python event",
+        "event_code": "PYTHON101",
+        "location": "Bengaluru",
+        "event_date": (datetime.now(timezone.utc) + timedelta(days=10)).isoformat(),
+        "price": 500,
+        "total_seats": 100,
+    }
+
+    create_response = client.post(
+        "/api/events/",
+        json=event,
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    event_id = create_response.json()["id"]
+
+    response = client.delete(
+        f"/api/events/{event_id}",
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Event deleted successfully"
+
+    # Confirm that the event no longer exists in the listing.
+    list_response = client.get("/api/events/")
+    assert all(item["id"] != event_id for item in list_response.json())
+
+
+def test_normal_user_cannot_delete_event(client, users):
+    response = client.delete(
+        "/api/events/1",
+        headers={"Authorization": f"Bearer {users['user_token']}"},
+    )
+
+    assert response.status_code == 403
+
+
+def test_unauthenticated_user_cannot_delete_event(client):
+    response = client.delete("/api/events/1")
+
+    assert response.status_code == 401
