@@ -1,7 +1,9 @@
-
 from fastapi import FastAPI
+from app.routers import auth
 
-app = FastAPI()
+app = FastAPI(title="Event Ticket Booking API")
+
+app.include_router(auth.router)
 
 
 @app.get("/health")
