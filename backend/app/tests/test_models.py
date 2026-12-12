@@ -1,18 +1,24 @@
-from app.models import User
+from app.models import Event
 
 
-def test_user_model_exists():
-    assert User is not None
+def test_event_model_exists():
+    assert Event is not None
 
 
-def test_user_model_has_required_fields():
+def test_event_model_has_required_fields():
     required_fields = [
         "id",
-        "name",
-        "email",
-        "hashed_password",
-        "role",
+        "title",
+        "description",
+        "event_code",
+        "location",
+        "event_date",
+        "price",
+        "total_seats",
+        "available_seats",
+        "created_by",
+        "created_at",
     ]
 
     for field in required_fields:
-        assert hasattr(User, field)
+        assert hasattr(Event, field)

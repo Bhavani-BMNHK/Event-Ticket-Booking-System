@@ -1,4 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field
+from datetime import datetime
+
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 
 class UserRegister(BaseModel):
@@ -8,10 +10,19 @@ class UserRegister(BaseModel):
 
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     email: EmailStr
     role: str
 
-    class Config:
-        from_attributes = True
+
+class EventCreate(BaseModel):
+    title: str = Field(min_length=3, max_length=150)
+    description: str | None = None
+    event_code: str = Field(min_length=3, max_length=50)
+    location: str = Field(min_length=2, max_length=150)
+    event_date: datetime
+    price: float = Field(gt=0)
+    total_seats: int = Field(gt=0)
