@@ -182,3 +182,50 @@ def test_search_events(client, users):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["title"] == "Python Conference"
+
+
+def test_admin_can_update_event(client, users):
+    event_data = {
+        "title": "Python Conference",
+        "description": "Python event",
+        "event_code": "PYTHON2030",
+        "location": "Bengaluru",
+        "event_date": (
+            datetime.now(timezone.utc) + timedelta(days=30)
+        ).isoformat(),
+        "price": 500,
+        "total_seats": 100,
+    }
+
+    create_response = client.post(
+        "/api/events",
+        json=event_data,
+        headers={
+            "Authorization": f"Bearer {users['admin_token']}"
+        },
+    )
+
+    event_id = create_response.json()["id"]
+
+    update_response = client.put(
+        f"/api/events/{event_id}",
+        json={"title": "Updated Python Conference"},
+        headers={
+            "Authorization": f"Bearer {users['admin_token']}"
+        },
+    )
+
+    assert update_response.status_code == 200
+    assert update_response.json()["title"] == "Updated Python Conference"
+
+
+def test_normal_user_cannot_update_event(client, users):
+    response = client.put(
+        "/api/events/1",
+        json={"title": "Updated Event"},
+        headers={
+            "Authorization": f"Bearer {users['user_token']}"
+        },
+    )
+
+    assert response.status_code == 403

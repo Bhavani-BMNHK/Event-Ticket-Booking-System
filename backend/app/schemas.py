@@ -26,3 +26,12 @@ class EventCreate(BaseModel):
     event_date: datetime
     price: float = Field(gt=0)
     total_seats: int = Field(gt=0)
+
+
+class EventUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=150)
+    description: str | None = None
+    location: str | None = Field(default=None, min_length=2, max_length=150)
+    event_date: datetime | None = None
+    price: float | None = Field(default=None, gt=0)
+    total_seats: int | None = Field(default=None, gt=0)

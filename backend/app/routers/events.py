@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Event, User
-from app.schemas import EventCreate
+from app.schemas import EventCreate,EventUpdate
 from app.dependencies import get_admin_user
 
 
@@ -103,3 +103,54 @@ def search_events(
     ).order_by(Event.event_date.asc()).all()
 
     return [event_to_dict(event) for event in events]
+
+
+# Update an existing event (Admin only)
+@router.put("/{event_id}")
+def update_event(
+    event_id: int,
+    event_data: EventUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+    update_data = event_data.model_dump(exclude_unset=True)
+
+    if "event_date" in update_data:
+        if update_data["event_date"] <= datetime.now(timezone.utc):
+            raise HTTPException(
+                status_code=400,
+                detail="Event date must be in the future",
+            )
+
+    if "total_seats" in update_data:
+        new_total = update_data["total_seats"]
+
+        booked_seats = event.total_seats - event.available_seats
+
+        if new_total < booked_seats:
+            raise HTTPException(
+                status_code=400,
+                detail="Total seats cannot be less than booked seats",
+            )
+
+        event.total_seats = new_total
+        event.available_seats = new_total - booked_seats
+
+    for field, value in update_data.items():
+        if field != "total_seats":
+            setattr(event, field, value)
+
+    db.commit()
+    db.refresh(event)
+
+    return event_to_dict(event)
