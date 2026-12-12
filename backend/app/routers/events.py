@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Event, User
-from app.schemas import EventCreate,EventUpdate
+from app.schemas import EventCreate,EventUpdate, AddSeatsRequest
 from app.dependencies import get_admin_user
 
 
@@ -179,3 +179,30 @@ def delete_event(
     return {
         "message": "Event deleted successfully"
     }
+
+
+# Add more seats to an event (Admin only)
+@router.post("/{event_id}/add-seats")
+def add_event_seats(
+    event_id: int,
+    seat_data: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+    event.total_seats += seat_data.seats
+    event.available_seats += seat_data.seats
+
+    db.commit()
+    db.refresh(event)
+
+    return event_to_dict(event)

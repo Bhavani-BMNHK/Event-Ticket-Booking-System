@@ -35,3 +35,7 @@ class EventUpdate(BaseModel):
     event_date: datetime | None = None
     price: float | None = Field(default=None, gt=0)
     total_seats: int | None = Field(default=None, gt=0)
+
+
+class AddSeatsRequest(BaseModel):
+    seats: int = Field(gt=0)

@@ -276,3 +276,113 @@ def test_unauthenticated_user_cannot_delete_event(client):
     response = client.delete("/api/events/1")
 
     assert response.status_code == 401
+
+
+def test_admin_can_add_seats(client, users):
+    event = {
+        "title": "Python Conference",
+        "description": "Python event",
+        "event_code": "PYTHON101",
+        "location": "Bengaluru",
+        "event_date": (datetime.now(timezone.utc) + timedelta(days=10)).isoformat(),
+        "price": 500,
+        "total_seats": 100,
+    }
+
+    create_response = client.post(
+        "/api/events/",
+        json=event,
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    event_id = create_response.json()["id"]
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total_seats"] == 150
+    assert response.json()["available_seats"] == 150
+
+
+def test_normal_user_cannot_add_seats(client, users):
+    response = client.post(
+        "/api/events/1/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {users['user_token']}"},
+    )
+
+    assert response.status_code == 403
+
+
+def test_unauthenticated_user_cannot_add_seats(client):
+    response = client.post(
+        "/api/events/1/add-seats",
+        json={"seats": 50},
+    )
+
+    assert response.status_code == 401
+
+
+def test_add_seats_to_nonexistent_event(client, users):
+    response = client.post(
+        "/api/events/999/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("seats", [0, -5])
+def test_add_invalid_seat_count(client, users, seats):
+    response = client.post(
+        "/api/events/1/add-seats",
+        json={"seats": seats},
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    assert response.status_code == 422
+
+
+
+def test_add_seats_preserves_existing_bookings(client, users):
+    event = {
+        "title": "Python Conference",
+        "description": "Python event",
+        "event_code": "PYTHON101",
+        "location": "Bengaluru",
+        "event_date": (
+            datetime.now(timezone.utc) + timedelta(days=10)
+        ).isoformat(),
+        "price": 500,
+        "total_seats": 100,
+    }
+
+    create_response = client.post(
+        "/api/events/",
+        json=event,
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    event_id = create_response.json()["id"]
+
+    # Simulate 20 already-booked seats.
+    db = TestingSessionLocal()
+    event_record = db.query(Event).filter(Event.id == event_id).first()
+    event_record.available_seats = 80
+    db.commit()
+    db.close()
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {users['admin_token']}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total_seats"] == 150
+    assert response.json()["available_seats"] == 130
