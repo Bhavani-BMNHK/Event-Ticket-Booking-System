@@ -126,3 +126,59 @@ def test_unauthenticated_user_cannot_create_event(client):
     response = client.post("/api/events", json={})
 
     assert response.status_code == 401
+
+
+def test_list_upcoming_events(client, users):
+    event_data = {
+        "title": "Python Conference",
+        "description": "Python developer event",
+        "event_code": "PYTHON2027",
+        "location": "Bengaluru",
+        "event_date": (
+            datetime.now(timezone.utc) + timedelta(days=30)
+        ).isoformat(),
+        "price": 500,
+        "total_seats": 100,
+    }
+
+    client.post(
+        "/api/events",
+        json=event_data,
+        headers={
+            "Authorization": f"Bearer {users['admin_token']}"
+        },
+    )
+
+    response = client.get("/api/events")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["title"] == "Python Conference"
+
+
+def test_search_events(client, users):
+    event_data = {
+        "title": "Python Conference",
+        "description": "Python developer event",
+        "event_code": "PYTHON2028",
+        "location": "Bengaluru",
+        "event_date": (
+            datetime.now(timezone.utc) + timedelta(days=30)
+        ).isoformat(),
+        "price": 500,
+        "total_seats": 100,
+    }
+
+    client.post(
+        "/api/events",
+        json=event_data,
+        headers={
+            "Authorization": f"Bearer {users['admin_token']}"
+        },
+    )
+
+    response = client.get("/api/events/search?q=Python")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["title"] == "Python Conference"

@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -13,6 +14,23 @@ from app.dependencies import get_admin_user
 router = APIRouter(prefix="/api/events", tags=["Events"])
 
 
+# Convert event database object into a response dictionary
+def event_to_dict(event):
+    return {
+        "id": event.id,
+        "title": event.title,
+        "description": event.description,
+        "event_code": event.event_code,
+        "location": event.location,
+        "event_date": event.event_date,
+        "price": event.price,
+        "total_seats": event.total_seats,
+        "available_seats": event.available_seats,
+        "created_by": event.created_by,
+    }
+
+
+# Create a new event (Admin only)
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_event(
     event_data: EventCreate,
@@ -51,15 +69,37 @@ def create_event(
     db.commit()
     db.refresh(new_event)
 
-    return {
-        "id": new_event.id,
-        "title": new_event.title,
-        "description": new_event.description,
-        "event_code": new_event.event_code,
-        "location": new_event.location,
-        "event_date": new_event.event_date,
-        "price": new_event.price,
-        "total_seats": new_event.total_seats,
-        "available_seats": new_event.available_seats,
-        "created_by": new_event.created_by,
-    }
+    return event_to_dict(new_event)
+
+
+# Get all upcoming events
+@router.get("/")
+def list_upcoming_events(
+    db: Session = Depends(get_db),
+):
+    events = db.query(Event).filter(
+        Event.event_date > datetime.now(timezone.utc)
+    ).order_by(Event.event_date.asc()).all()
+
+    return [event_to_dict(event) for event in events]
+
+
+# Search upcoming events
+@router.get("/search")
+def search_events(
+    q: str,
+    db: Session = Depends(get_db),
+):
+    search_term = f"%{q}%"
+
+    events = db.query(Event).filter(
+        Event.event_date > datetime.now(timezone.utc),
+        or_(
+            Event.title.ilike(search_term),
+            Event.description.ilike(search_term),
+            Event.location.ilike(search_term),
+            Event.event_code.ilike(search_term),
+        )
+    ).order_by(Event.event_date.asc()).all()
+
+    return [event_to_dict(event) for event in events]
