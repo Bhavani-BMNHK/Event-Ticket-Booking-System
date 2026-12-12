@@ -39,3 +39,7 @@ class EventUpdate(BaseModel):
 
 class AddSeatsRequest(BaseModel):
     seats: int = Field(gt=0)
+
+
+class BookingCreate(BaseModel):
+    tickets: int = Field(gt=0)
