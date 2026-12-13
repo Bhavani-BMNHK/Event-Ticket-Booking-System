@@ -1,21 +1,15 @@
-
 # Python
 venv/
 __pycache__/
-*.pyc
 .pytest_cache/
-.coverage
-htmlcov/
-
-# Environment variables
-.env
-
-# Database
+*.pyc
 *.db
 
-# React
+# Node
 node_modules/
-dist/
+frontend/dist/
 
-# VS Code
-.vscode/
+# Secrets
+.env
+.env.*
+!.env.example
